@@ -2,6 +2,7 @@
 
 Teil der Projektdokumentation, Einstieg und Regeln stehen in der [CLAUDE.md](../CLAUDE.md).
 
+* 2026-12-03: `/api/anfrage` reicht die Herkunft der Anfrage (`utm`, `fbclid`, `gclid`, `referrer`) an den Close Automaten weiter, ohne sie zu speichern (Tracking Audit der Website Entwurf Landingpage). Geprüft: `astro check` ohne Fehler. Offen: Close Automat (`thatsit_homepage_new/close-automat/src/letsmeet.ts`, Fall `anfrage.eingegangen`) muss die Felder an `pruefen()` übergeben.
 * 2026-11-26: Registry Adresse von Projekte (ID `projekte`) auf `https://kunden.thatsit.marketing` umgestellt, die eigene Domain des Webdesign CRM. Vorher `webdesigncrm.aged-brook-9137.workers.dev`, das dort nur noch weiterleitet. Keine Migration, keine neuen Secrets. Datei `src/lib/thatsit-link.mjs`.
 * 2026-11-25: Tool Wechsel ohne 2FA Pflicht: `thatsit-link.mjs` aus dem Hub (neu `require2fa`, Standard aus), Ausgang stellt für jede angemeldete Sitzung ein Token aus, Eingang verlangt kein `otp` mehr, Option `LINK_REQUIRE_2FA=1` für den strengen Modus, Close Name im Menü bleibt. Tests angepasst (strenger Modus bleibt getestet). Keine Migration, keine neuen Secrets.
 * 2026-11-25: Registry Adressen der gemeinsamen Bibliothek korrigiert (`thatsit-link.mjs` unverändert aus dem Hub): Projekte `https://webdesigncrm.aged-brook-9137.workers.dev`, Sales Helper `https://saleshelper.thatsit.marketing`, Close (ID `crm`) `https://close.thatsit.marketing`, alle drei bestätigt. Sonst keine Änderung, keine Migration, keine neuen Secrets.

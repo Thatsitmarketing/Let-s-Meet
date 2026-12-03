@@ -1,7 +1,9 @@
 /**
  * Schnittstelle für Landingpages ohne Playbook (serverseitig, nie aus dem Browser), erste Quelle
  * ist der Website Entwurf Funnel. POST JSON { quelle, name, email, telefon?, unternehmen?,
- * antworten?: [{ frage, antwort }], seite?, dublette? } mit Authorization: Bearer ANFRAGE_SCHLUESSEL.
+ * antworten?: [{ frage, antwort }], seite?, dublette?, utm?: { source, medium, campaign, content, term },
+ * fbclid?, gclid?, referrer? } mit Authorization: Bearer ANFRAGE_SCHLUESSEL. Die Herkunft (utm, Klick-IDs)
+ * wird nicht gespeichert, nur an den Close Automaten weitergereicht.
  * Antwort { id }. Legt Kontakt und Anfrage an und meldet sie an den Close Automaten.
  */
 import type { APIRoute } from 'astro';
@@ -29,6 +31,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const seite = trimmen(d.seite, 500) || null;
   const dublette = d.dublette === true;
   const antworten = antwortenPruefen(d.antworten);
+  // Herkunft der Anfrage (UTM, Klick-IDs), seit 2026-12-03. Wird nicht gespeichert,
+  // nur an den Close Automaten weitergereicht, der sie in die UTM-Felder schreibt.
+  const herkunft = herkunftPruefen(d);
 
   const felder: Record<string, string> = {};
   if (!istAnfrageQuelle(quelle)) felder.quelle = 'Unbekannte Quelle';
@@ -57,8 +62,31 @@ export const POST: APIRoute = async ({ request, locals }) => {
       unternehmen,
       antworten,
       dublette,
+      ...herkunft,
       zeit: erstelltAm,
     }),
   );
   return json(200, { id });
 };
+
+/** UTM-Parameter und Klick-IDs aus der Landingpage, bereinigt und gekuerzt. */
+function herkunftPruefen(d: Record<string, unknown>) {
+  const text = (w: unknown, max: number) => (typeof w === 'string' ? w.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
+  const roh = d.utm && typeof d.utm === 'object' ? (d.utm as Record<string, unknown>) : {};
+  const utm: Record<string, string> = {};
+  for (const k of ['source', 'medium', 'campaign', 'content', 'term']) {
+    const w = text(roh[k], 200);
+    if (w) utm[k] = w;
+  }
+  const kennung = (w: unknown) => {
+    const t = text(w, 300);
+    return /^[\w-]{10,300}$/.test(t) ? t : undefined;
+  };
+  const referrer = text(d.referrer, 500);
+  return {
+    utm,
+    fbclid: kennung(d.fbclid),
+    gclid: kennung(d.gclid),
+    referrer: /^https?:\/\//.test(referrer) ? referrer : undefined,
+  };
+}
