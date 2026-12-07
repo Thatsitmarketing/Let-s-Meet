@@ -1,6 +1,6 @@
 /** CSV Export der Anfragen /app/anfragen, mit denselben Filtern. */
 import type { APIRoute } from 'astro';
-import { ANFRAGE_QUELLEN, anfrageAbfrage, anfrageAntworten, istAnfrageQuelle, type AnfrageQuelle } from '../../../lib/anfragen';
+import { ANFRAGE_QUELLEN, anfrageAbfrage, anfrageAntworten, anfrageWebsite, istAnfrageQuelle, type AnfrageQuelle } from '../../../lib/anfragen';
 import { formatDatumMittel, formatZeit } from '../../../lib/zeit';
 
 const zelle = (wert: unknown) => {
@@ -16,11 +16,12 @@ export const GET: APIRoute = async ({ url, locals }) => {
   const quelle = istAnfrageQuelle(p.get('quelle')) ? (p.get('quelle') as AnfrageQuelle) : null;
   const zeilen = await anfrageAbfrage(nutzer.id, { quelle, suche: (p.get('suche') ?? '').trim().slice(0, 100) }).liste(10000, 0);
   const tz = nutzer.zeitzone;
-  const kopf = ['Name', 'E Mail', 'Telefon', 'Unternehmen', 'Quelle', 'Angaben', 'Eingegangen am', 'Wiederholte Anfrage', 'Seite'];
+  const kopf = ['Name', 'E Mail', 'Telefon', 'Unternehmen', 'Quelle', 'Website', 'Angaben', 'Eingegangen am', 'Wiederholte Anfrage', 'Seite'];
   const daten = zeilen.map((z) =>
     [
       z.kontakt_name ?? z.name, z.email, z.kontakt_telefon ?? z.telefon, z.kontakt_unternehmen ?? z.unternehmen,
       istAnfrageQuelle(z.quelle) ? ANFRAGE_QUELLEN[z.quelle].name : z.quelle,
+      anfrageWebsite(z)?.href ?? '',
       anfrageAntworten(z).map((a) => `${a.frage}: ${a.antwort}`).join(' | '),
       `${formatDatumMittel(z.erstellt_am, tz)} ${formatZeit(z.erstellt_am, tz)}`,
       z.dublette ? 'ja' : '', z.seite,

@@ -101,7 +101,25 @@ export function anfrageAntworten(a: Pick<Anfrage, 'antworten'>): PlaybookAntwort
   }
 }
 
-export type AnfrageZeile = Anfrage & { kontakt_name: string | null; kontakt_telefon: string | null; kontakt_unternehmen: string | null };
+/**
+ * Website aus den Antworten des Funnels (Frage „Website“) als öffnbare Adresse.
+ * Nur http und https, ohne Schema wird https ergänzt. Alles andere gibt null zurück.
+ */
+export function anfrageWebsite(a: Pick<Anfrage, 'antworten'>): { text: string; href: string } | null {
+  const roh = anfrageAntworten(a).find((x) => x.frage.trim().toLowerCase() === 'website')?.antwort?.trim();
+  if (!roh) return null;
+  const mitSchema = /^[a-z][a-z0-9+.-]*:\/\//i.test(roh) ? roh : `https://${roh}`;
+  try {
+    const u = new URL(mitSchema);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    if (!u.hostname.includes('.')) return null;
+    return { text: roh.replace(/^https?:\/\//i, '').replace(/\/$/, ''), href: u.href };
+  } catch {
+    return null;
+  }
+}
+
+export type AnfrageZeile =Anfrage & { kontakt_name: string | null; kontakt_telefon: string | null; kontakt_unternehmen: string | null };
 
 /** Liste im Backoffice (/app/anfragen) und CSV Export, neueste zuerst */
 export function anfrageAbfrage(nutzerId: string, o: { quelle?: AnfrageQuelle | null; suche?: string }) {
