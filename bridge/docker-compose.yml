@@ -1,0 +1,14 @@
+# Synology Container Manager: Projekt anlegen, diesen Ordner wählen, "Bauen". Siehe LIESMICH.md.
+services:
+  whatsapp-bridge:
+    build: .
+    image: lets-meet-whatsapp-bridge:latest
+    container_name: whatsapp-bridge
+    restart: unless-stopped
+    env_file: bridge.env
+    ports:
+      # Statusseite mit QR Code, nur im Büronetz. Im Router NICHT freigeben.
+      - "8099:8099"
+    volumes:
+      # Sitzung des Firmenhandys. Wer diesen Ordner hat, kann als Firmennummer schreiben.
+      - ./daten:/daten

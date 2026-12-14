@@ -40,6 +40,10 @@
     "WHATSAPP_EMBEDDED_CONFIG_ID": "1919227586182298",
     // WhatsApp Business Konto (WABA) für /app/whatsapp/vorlagen. Derzeit das Testkonto der App,
     // nach dem Verbinden der Firmennummer auf deren WABA ID umstellen (zeigt /app/whatsapp/coexistence)
-    "WHATSAPP_WABA_ID": "28262667900101120"
+    "WHATSAPP_WABA_ID": "28262667900101120",
+    // Transport des WhatsApp Bots (seit 2026-12-14): "cloud" = Cloud API von Meta (App genehmigt,
+    // Coexistence wird getestet), "bridge" = Backup über das Firmenhandy und die Bridge auf der NAS
+    // (Ordner bridge/, Secret WHATSAPP_BRIDGE_SCHLUESSEL, Migration 0019). Beide Wege bleiben im Code
+    "WHATSAPP_TRANSPORT": "cloud"
   }
 }

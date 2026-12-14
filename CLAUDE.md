@@ -108,6 +108,8 @@ Alle Werte in `src/styles/tokens.css`, abgeleitet aus dem Branding Guide.
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Secret | WhatsApp Cloud API, Token des Systemnutzers und ID der Firmennummer |
 | `WHATSAPP_APP_SECRET` | Secret | Prüft die Signatur des Webhooks von Meta |
 | `WHATSAPP_VERIFY_TOKEN` | Secret | Frei gewählt, beim Eintragen des Webhooks bei Meta |
+| `WHATSAPP_TRANSPORT` | var | `cloud` (Standard): Cloud API von Meta mit Coexistence. `bridge` (Backup seit 2026-12-14): Firmenhandy über die Bridge auf der NAS (`bridge/LIESMICH.md`). Beide Wege bleiben im Code |
+| `WHATSAPP_BRIDGE_SCHLUESSEL` | Secret | Gemeinsam mit der Bridge auf der NAS (dort `BRIDGE_SCHLUESSEL`), mindestens 32 Zeichen |
 | `WHATSAPP_LEAD_SCHLUESSEL` | Secret | Gemeinsam mit der Landingpage (dort `BOT_SCHLUESSEL`), mindestens 24 Zeichen |
 | `ANTHROPIC_API_KEY` | Secret | Claude im WhatsApp Bot |
 | `WHATSAPP_TERMINART`, `WHATSAPP_TEAM_EMAIL` | var | Terminart der Buchung, Postfach für „bitte anrufen“ |
@@ -132,6 +134,8 @@ Alle Werte in `src/styles/tokens.css`, abgeleitet aus dem Branding Guide.
 | [docs/formulare-und-datenfluss.md](docs/formulare-und-datenfluss.md) | Formulare und Datenfluss |
 | [docs/projektstand.md](docs/projektstand.md) | Offene Punkte |
 | [docs/aenderungsverlauf.md](docs/aenderungsverlauf.md) | Änderungsverlauf mit Datum |
+| [docs/whatsapp-bot.md](docs/whatsapp-bot.md) | WhatsApp Bot: Ablauf, Einrichtung, Transport |
+| [bridge/LIESMICH.md](bridge/LIESMICH.md) | WhatsApp Bridge auf der Synology NAS (Go, whatsmeow, Docker), seit 2026-12-14 der Transport des Bots |
 
 ## Dokumentation pflegen
 
