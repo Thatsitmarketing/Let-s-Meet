@@ -2,6 +2,20 @@
 
 Der Bot schreibt Leads der Landingpage „Kostenloser Website-Entwurf“ an, die im Formular den Haken für WhatsApp gesetzt haben, stellt die Settingfragen und bucht das Strategiegespräch mit Tim direkt in Let's Meet (Google Meet). Code: `src/lib/whatsapp/`, Schnittstellen `/api/whatsapp/lead` und `/api/whatsapp/webhook`, Übersicht im Backoffice unter **WhatsApp Bot**.
 
+## 0. Transport: Bridge auf der NAS statt Cloud API (seit 2026-12-14)
+
+Bei rund 10 Lead Chats pro Woche lohnt sich das App Review von Meta nicht. Seit 2026-12-14 steht `WHATSAPP_TRANSPORT = "bridge"`: der Bot sendet über das **Firmenhandy als verknüpftes Gerät**, gehalten von einer kleinen Bridge im Docker Container auf der Synology NAS (Ordner `bridge/`, Einrichtung in `bridge/LIESMICH.md`). Der Ablauf des Bots, Claude, Terminbuchung und Backoffice bleiben gleich, getauscht ist nur der Weg der Nachrichten:
+
+* Ausgehend: `meta.ts` legt jede Nachricht in `wa_bridge_ausgang` ab (`bridge.ts`), die Bridge holt sie über `GET /api/whatsapp/bridge/ausgang` ab, sendet mit „schreibt …“ und kurzer Pause und quittiert über `POST /api/whatsapp/bridge/quittung`. Danach steht die echte WhatsApp ID im Protokoll.
+* Eingehend: `POST /api/whatsapp/bridge/eingang` (Einzelchats, Sprachnachrichten als base64, nur für bekannte Gespräche umgewandelt). Was das Team am Firmenhandy schreibt, kommt mit `ich: true` und pausiert den Bot wie die Echos der Coexistence.
+* Knöpfe: normales WhatsApp hat keine. Die Möglichkeiten stehen nummeriert im Text (`bridge-knoepfe.ts`), „2“ oder der Titel zählt als Knopf.
+* Vorlagen: entfallen. `vorlage()` in `bot.ts` sendet denselben Text direkt, auch außerhalb von 24 Stunden.
+* Ausfall: bleibt eine Nachricht 15 Minuten liegen oder meldet die Bridge einen Sendefehler (etwa Nummer nicht bei WhatsApp), setzt der Bot das Gespräch auf „Bitte anrufen“ und informiert das Team. Status der Bridge oben auf `/app/whatsapp`.
+* Alle drei Endpunkte verlangen `Authorization: Bearer WHATSAPP_BRIDGE_SCHLUESSEL`. Die Bridge hat keinen offenen Port nach außen.
+* Zurück zur Cloud API: `WHATSAPP_TRANSPORT` auf `cloud`, die Abschnitte ab 1 gelten dann wieder.
+
+**Risiko:** inoffizieller Weg, gegen die Nutzungsbedingungen von WhatsApp, Sperrrisiko für die Firmennummer. Die Einwilligung im Formular der Landingpage bleibt Pflicht, bevor der Bot zuerst schreibt.
+
 Präsentation zum Vorstellen im Team: `docs/praesentation/WhatsApp-Setting-Bot.pdf` (15 Folien, 16:9, mit dem Chat im Wortlaut aus `TEXTE`). Quelle ist `docs/praesentation/whatsapp-bot.html`, gerendert mit Playwright als PDF im Format 1920 × 1080; bei Änderungen am Ablauf beide nachziehen.
 
 ## 1. Firmennummer mit der Cloud API verbinden (Coexistence)

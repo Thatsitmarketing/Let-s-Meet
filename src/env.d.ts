@@ -40,6 +40,10 @@ declare namespace Cloudflare {
     WHATSAPP_EMBEDDED_CONFIG_ID?: string;
     /** WhatsApp Business Konto für /app/whatsapp/vorlagen, nicht geheim */
     WHATSAPP_WABA_ID?: string;
+    /** "bridge": Bot sendet über die Bridge auf der NAS statt über die Cloud API (seit 2026-12-14) */
+    WHATSAPP_TRANSPORT?: string;
+    /** Gemeinsamer Schlüssel mit der Bridge auf der NAS, mindestens 32 Zeichen */
+    WHATSAPP_BRIDGE_SCHLUESSEL?: string;
     ANTHROPIC_API_KEY?: string;
     /** Workers AI, für Sprachnachrichten (Whisper) */
     AI?: Ai;

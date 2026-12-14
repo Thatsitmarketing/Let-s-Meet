@@ -5,6 +5,7 @@ import { alle } from '../../../lib/db';
 import { SCHRITT_TEXT, STATUS_TEXT, ZUORDNUNG_TEXT, type Gespraech } from '../../../lib/whatsapp/bot';
 import { formatDatumMittel, formatZeit } from '../../../lib/zeit';
 import { kiTesten } from '../../../lib/whatsapp/ki';
+import { BRIDGE_WARTEZEIT_MIN, bridgeModus, bridgeStatus } from '../../../lib/whatsapp/bridge';
 
 const tz = 'Europe/Berlin';
 const status = Astro.url.searchParams.get('status') ?? '';
@@ -18,6 +19,18 @@ const anzahl = new Map(zaehler.map((z) => [z.status, z.n]));
 const wann = (iso: string | null) => (iso ? `${formatDatumMittel(iso, tz)}, ${formatZeit(iso, tz)}` : '');
 // Probeaufruf an Claude (nur Admins), Ergebnis direkt über der Liste
 const kiTest = Astro.request.method === 'POST' && Astro.locals.nutzer!.rolle === 'admin' && (await Astro.request.formData()).get('aktion') === 'claude' ? await kiTesten() : null;
+// Bridge auf der NAS (seit 2026-12-14): läuft sie, und ist das Firmenhandy verbunden?
+const bridge = bridgeModus() ? await bridgeStatus().catch(() => null) : null;
+const bridgeFrisch = Boolean(bridge && Date.now() - Date.parse(bridge.zuletzt_am) < 2 * 60_000);
+const bridgeText = !bridgeModus()
+  ? null
+  : !bridge
+    ? 'WhatsApp Bridge auf der NAS hat sich noch nie gemeldet. Einrichtung: bridge/LIESMICH.md im Repo.'
+    : !bridgeFrisch
+      ? `WhatsApp Bridge auf der NAS meldet sich seit ${wann(bridge.zuletzt_am)} nicht mehr. Nachrichten bleiben liegen, nach ${BRIDGE_WARTEZEIT_MIN} Minuten ruft das Team an.`
+      : !bridge.verbunden
+        ? 'WhatsApp Bridge läuft, das Firmenhandy ist aber nicht verbunden. Im Büronetz http://ti-nas:8099 öffnen und neu koppeln.'
+        : `WhatsApp Bridge verbunden mit +${bridge.nummer}, zuletzt ${wann(bridge.zuletzt_am)}.`;
 const pilleArt = (s: Gespraech['status']) => (s === 'gebucht' ? 'pille--erfolg' : s === 'anrufen' || s === 'mensch' ? 'pille--fehler' : '');
 ---
 <App titel="WhatsApp Bot" eyebrow="Leads der Landingpage Website-Entwurf">
@@ -32,6 +45,9 @@ const pilleArt = (s: Gespraech['status']) => (s === 'gebucht' ? 'pille--erfolg' 
       <form method="post"><button class="knopf knopf--rahmen knopf--klein" name="aktion" value="claude"><Icon name="chat" groesse={16} />Claude prüfen</button></form>
     )}
   </Fragment>
+  {bridgeText && (
+    <p class:list={['hinweis', bridgeFrisch && bridge?.verbunden ? 'hinweis--erfolg' : 'hinweis--fehler']}><Icon name={bridgeFrisch && bridge?.verbunden ? 'info' : 'warnung'} /><span>{bridgeText}</span></p>
+  )}
   {kiTest && (
     <p class:list={['hinweis', kiTest.ok ? 'hinweis--erfolg' : 'hinweis--fehler']}><Icon name={kiTest.ok ? 'info' : 'warnung'} /><span>{kiTest.text}</span></p>
   )}

@@ -25,6 +25,7 @@ import { slotFrei } from '../slots';
 import { datumInZone, formatDatumMittel, formatZeit, teileInZone } from '../zeit';
 import { kiAktiv, kiLetzterFehler, kiVerstehen, type KiErgebnis } from './ki';
 import { gelesenUndTippt, sendeKnoepfe, sendeVorlage, type Knopf } from './meta';
+import { bridgeAufraeumen, bridgeLiegengeblieben, bridgeModus } from './bridge';
 import { botTerminart, slotKurz, slotLang, tagLang, vorschlaegeZumWunsch, zweiVorschlaege } from './termine';
 import { KI_TAGESLIMIT_STANDARD, LIMIT_PRO_STUNDE, LIMIT_PRO_TAG, MAX_EINGANG, namenPruefen, saeubern } from './schutz';
 import { angabenDerAnfrage, anfrageZuordnen, anfrageZurAnfragenummer, anfragenummerAusText, type AnfrageTreffer } from './zuordnung';
@@ -238,9 +239,16 @@ async function schreiben(g: Gespraech, text: string, knoepfe: Knopf[] = [], art?
   }
 }
 
-async function vorlage(g: Gespraech, name: string, parameter: string[], knoepfe: readonly string[], anzeige: string) {
+/**
+ * Vorlage bei der Cloud API. Im Bridge Modus (normales WhatsApp über das Firmenhandy) gibt es keine
+ * Vorlagen: dort geht derselbe Text mit nummerierten Antwortmöglichkeiten raus (seit 2026-12-14).
+ */
+async function vorlage(g: Gespraech, name: string, parameter: string[], knoepfe: readonly string[], text: string, titel: readonly string[] = []) {
+  const anzeige = titel.length ? `${text}\n[${titel.join(' | ')}]` : text;
   try {
-    const waId = await sendeVorlage(g.telefon, name, parameter, [...knoepfe]);
+    const waId = bridgeModus()
+      ? await sendeKnoepfe(g.telefon, text, knoepfe.map((id, i) => ({ id, titel: titel[i] ?? id })))
+      : await sendeVorlage(g.telefon, name, parameter, [...knoepfe]);
     await protokoll(g, 'aus', 'vorlage', anzeige, waId);
     await gesendet(g.id);
     return true;
@@ -354,7 +362,7 @@ export async function startSenden(id: string) {
   const v = g.hat_website ? VORLAGEN.startWebsite : VORLAGEN.startOhne;
   const text = (g.hat_website ? TEXTE.startWebsite : TEXTE.startOhne)(g.vorname, firmaText(g));
   const knopfTitel = Object.values(g.hat_website ? PROBLEM_WEBSITE : PROBLEM_OHNE);
-  const ok = await vorlage(g, v.name, [g.vorname, firmaText(g)], v.knoepfe, `${text}\n[${knopfTitel.join(' | ')}]`);
+  const ok = await vorlage(g, v.name, [g.vorname, firmaText(g)], v.knoepfe, text, knopfTitel);
   if (ok) await setzen(id, { schritt: 'problem' });
   else await setzen(id, { start_gesendet_am: null });
 }
@@ -522,6 +530,15 @@ export async function teamNachricht(telefon: string, waId: string, text: string)
   if (eigene) return;
   await protokoll(g, 'team', 'text', text, waId);
   if (g.status !== 'abgemeldet') await setzen(g.id, { status: 'mensch' });
+}
+
+/**
+ * Sendefehler, der erst später bekannt wird (Bridge: Quittung mit Fehler oder Nachricht liegt zu
+ * lange). Wie ein Fehler beim direkten Senden: Status "anrufen", das Team wird informiert.
+ */
+export async function sendefehler(telefon: string, fehler: string) {
+  const g = await eins<Gespraech>('SELECT * FROM wa_gespraeche WHERE telefon = ? ORDER BY erstellt_am DESC LIMIT 1', telefon);
+  if (g && g.status !== 'abgemeldet') await fehlerMelden(g, new Error(fehler));
 }
 
 /**
@@ -1205,8 +1222,21 @@ async function notizAnBuchung(g: Gespraech, zeile: string) {
 const vorStunden = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
 export async function whatsappImCron() {
-  const ergebnis = { gestartet: 0, nachgefasst: 0, team: 0, erinnert: 0, nachgeholt: 0 };
+  const ergebnis = { gestartet: 0, nachgefasst: 0, team: 0, erinnert: 0, nachgeholt: 0, bridgeFehler: 0 };
   const jetztText = jetztIso();
+
+  // Bridge auf der NAS: zu lange liegende Nachrichten sind Sendefehler, das Team ruft an
+  // Fehler hier (etwa fehlende Migration 0019) dürfen den übrigen Cron nicht aufhalten
+  if (bridgeModus()) {
+    try {
+      for (const f of await bridgeLiegengeblieben()) {
+        await sendefehler(f.an, f.fehler);
+        ergebnis.bridgeFehler++;
+      }
+    } catch (fehler) {
+      console.error('Bridge Prüfung im Cron', fehler);
+    }
+  }
 
   // Liegen gebliebene Nachrichten (etwa wenn eine Antwort abgebrochen ist)
   const haengend = await alle<{ gespraech_id: string }>(
@@ -1236,7 +1266,7 @@ export async function whatsappImCron() {
   );
   for (const g of still) {
     if (g.nachfass_stufe === 0 && g.start_gesendet_am! <= vorStunden(3)) {
-      await vorlage(g, VORLAGEN.nachfass.name, [g.vorname], VORLAGEN.nachfass.knoepfe, `${TEXTE.nachfass(g.vorname)}\n[Ja, los geht's | Später]`);
+      await vorlage(g, VORLAGEN.nachfass.name, [g.vorname], VORLAGEN.nachfass.knoepfe, TEXTE.nachfass(g.vorname), ["Ja, los geht's", 'Später']);
       await setzen(g.id, { nachfass_stufe: 1 });
       ergebnis.nachgefasst++;
     } else if (g.nachfass_stufe === 1 && g.start_gesendet_am! <= vorStunden(24)) {
@@ -1362,6 +1392,7 @@ export async function whatsappAufraeumen() {
     grenze,
   );
   for (const g of alt) await gespraechLoeschen(g.id);
+  await bridgeAufraeumen().catch((f) => console.error('Bridge aufräumen', f));
   return alt.length;
 }
 

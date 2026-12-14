@@ -4,14 +4,20 @@
  *
  * Ohne WHATSAPP_TOKEN und WHATSAPP_PHONE_NUMBER_ID wird nichts gesendet, nur protokolliert
  * (lokale Entwicklung), genau wie die Mails ohne RESEND_API_KEY.
+ *
+ * Seit 2026-12-14: mit WHATSAPP_TRANSPORT = "bridge" geht alles über die Bridge auf der NAS
+ * (bridge.ts). Knöpfe stehen dann nummeriert im Text, Vorlagen gibt es dort nicht (der Bot sendet
+ * ihren Text direkt, siehe vorlage() in bot.ts).
  */
 import { env } from 'cloudflare:workers';
 import { schluesselGleich } from '../playbooks';
+import { bridgeEinreihen, bridgeGelesen, bridgeModus } from './bridge';
 
 const version = () => (env.WHATSAPP_API_VERSION || 'v24.0').trim();
 const graph = (pfad: string) => `https://graph.facebook.com/${version()}/${pfad}`;
 
 export function waAktiv() {
+  if (bridgeModus()) return Boolean(env.WHATSAPP_BRIDGE_SCHLUESSEL?.trim());
   return Boolean(env.WHATSAPP_TOKEN?.trim() && env.WHATSAPP_PHONE_NUMBER_ID?.trim());
 }
 
@@ -47,11 +53,13 @@ async function senden(koerper: Record<string, unknown>): Promise<string | null> 
 }
 
 export function sendeText(an: string, text: string) {
+  if (bridgeModus()) return bridgeEinreihen(an, text);
   return senden({ recipient_type: 'individual', to: an, type: 'text', text: { body: text.slice(0, 4096), preview_url: false } });
 }
 
 /** Text mit bis zu drei Antwortknöpfen. Ohne Knöpfe wird es eine normale Textnachricht. */
 export function sendeKnoepfe(an: string, text: string, knoepfe: Knopf[]) {
+  if (bridgeModus()) return bridgeEinreihen(an, text, knoepfe);
   if (!knoepfe.length) return sendeText(an, text);
   return senden({
     recipient_type: 'individual',
@@ -72,6 +80,7 @@ export function sendeKnoepfe(an: string, text: string, knoepfe: Knopf[]) {
  * `knoepfe` sind die Payloads der Schnellantwortknöpfe in der Reihenfolge der Vorlage.
  */
 export function sendeVorlage(an: string, name: string, parameter: string[], knoepfe: string[] = []) {
+  if (bridgeModus()) throw new Error('Vorlagen gibt es nur bei der Cloud API, im Bridge Modus sendet der Bot den Text direkt');
   const components: Record<string, unknown>[] = [];
   if (parameter.length) components.push({ type: 'body', parameters: parameter.map((p) => ({ type: 'text', text: p })) });
   knoepfe.forEach((payload, index) =>
@@ -82,6 +91,10 @@ export function sendeVorlage(an: string, name: string, parameter: string[], knoe
 
 /** Blaue Haken und "schreibt ..." anzeigen, während Claude antwortet. Fehler sind egal. */
 export async function gelesenUndTippt(messageId: string) {
+  if (bridgeModus()) {
+    await bridgeGelesen(messageId).catch((f) => console.error('Lesebestätigung fehlgeschlagen', f));
+    return;
+  }
   if (!waAktiv()) return;
   await senden({ status: 'read', message_id: messageId, typing_indicator: { type: 'text' } }).catch((f) =>
     console.error('Lesebestätigung fehlgeschlagen', f),
