@@ -108,7 +108,7 @@ Alle Werte in `src/styles/tokens.css`, abgeleitet aus dem Branding Guide.
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Secret | WhatsApp Cloud API, Token des Systemnutzers und ID der Firmennummer |
 | `WHATSAPP_APP_SECRET` | Secret | Prüft die Signatur des Webhooks von Meta |
 | `WHATSAPP_VERIFY_TOKEN` | Secret | Frei gewählt, beim Eintragen des Webhooks bei Meta |
-| `WHATSAPP_TRANSPORT` | var | `bridge` (seit 2026-12-14): Bot sendet über das Firmenhandy und die Bridge auf der NAS (`bridge/LIESMICH.md`), `cloud`: Cloud API von Meta |
+| `WHATSAPP_TRANSPORT` | var | `cloud` (Standard): Cloud API von Meta mit Coexistence. `bridge` (Backup seit 2026-12-14): Firmenhandy über die Bridge auf der NAS (`bridge/LIESMICH.md`). Beide Wege bleiben im Code |
 | `WHATSAPP_BRIDGE_SCHLUESSEL` | Secret | Gemeinsam mit der Bridge auf der NAS (dort `BRIDGE_SCHLUESSEL`), mindestens 32 Zeichen |
 | `WHATSAPP_LEAD_SCHLUESSEL` | Secret | Gemeinsam mit der Landingpage (dort `BOT_SCHLUESSEL`), mindestens 24 Zeichen |
 | `ANTHROPIC_API_KEY` | Secret | Claude im WhatsApp Bot |

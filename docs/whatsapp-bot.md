@@ -2,9 +2,9 @@
 
 Der Bot schreibt Leads der Landingpage „Kostenloser Website-Entwurf“ an, die im Formular den Haken für WhatsApp gesetzt haben, stellt die Settingfragen und bucht das Strategiegespräch mit Tim direkt in Let's Meet (Google Meet). Code: `src/lib/whatsapp/`, Schnittstellen `/api/whatsapp/lead` und `/api/whatsapp/webhook`, Übersicht im Backoffice unter **WhatsApp Bot**.
 
-## 0. Transport: Bridge auf der NAS statt Cloud API (seit 2026-12-14)
+## 0. Zwei Wege: Cloud API oder Bridge auf der NAS (seit 2026-12-14)
 
-Bei rund 10 Lead Chats pro Woche lohnt sich das App Review von Meta nicht. Seit 2026-12-14 steht `WHATSAPP_TRANSPORT = "bridge"`: der Bot sendet über das **Firmenhandy als verknüpftes Gerät**, gehalten von einer kleinen Bridge im Docker Container auf der Synology NAS (Ordner `bridge/`, Einrichtung in `bridge/LIESMICH.md`). Der Ablauf des Bots, Claude, Terminbuchung und Backoffice bleiben gleich, getauscht ist nur der Weg der Nachrichten:
+**Beide Wege bleiben im Code, auch nach einer Entscheidung.** Standard ist `WHATSAPP_TRANSPORT = "cloud"` (Meta App seit 2026-12-14 genehmigt, Coexistence mit der Firmennummer wird getestet, Abschnitte ab 1). Klappt das nicht oder will der Kunde später umschalten, ist die Bridge das fertige Backup. Mit `WHATSAPP_TRANSPORT = "bridge"` sendet der Bot über das **Firmenhandy als verknüpftes Gerät**, gehalten von einer kleinen Bridge im Docker Container auf der Synology NAS (Ordner `bridge/`, Einrichtung in `bridge/LIESMICH.md`). Der Ablauf des Bots, Claude, Terminbuchung und Backoffice bleiben gleich, getauscht ist nur der Weg der Nachrichten:
 
 * Ausgehend: `meta.ts` legt jede Nachricht in `wa_bridge_ausgang` ab (`bridge.ts`), die Bridge holt sie über `GET /api/whatsapp/bridge/ausgang` ab, sendet mit „schreibt …“ und kurzer Pause und quittiert über `POST /api/whatsapp/bridge/quittung`. Danach steht die echte WhatsApp ID im Protokoll.
 * Eingehend: `POST /api/whatsapp/bridge/eingang` (Einzelchats, Sprachnachrichten als base64, nur für bekannte Gespräche umgewandelt). Was das Team am Firmenhandy schreibt, kommt mit `ich: true` und pausiert den Bot wie die Echos der Coexistence.
