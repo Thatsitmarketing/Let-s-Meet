@@ -1,6 +1,6 @@
 # WhatsApp Bridge auf der Synology NAS
 
-**Backup Weg, seit 2026-12-14.** Standard bleibt die Cloud API von Meta mit Coexistence (`WHATSAPP_TRANSPORT = "cloud"`). Mit `"bridge"` läuft der WhatsApp Setting Bot stattdessen über das **Firmenhandy als verknüpftes Gerät** (wie WhatsApp Web). Diese Bridge hält die Verbindung auf der NAS im Büro. Das Gehirn bleibt der Bot in Let's Meet (`src/lib/whatsapp/`).
+**Aktiver Weg seit 2026-12-14** (`WHATSAPP_TRANSPORT = "bridge"`), die Cloud API von Meta bleibt als zweiter Weg im Code. Der WhatsApp Setting Bot läuft über das **Firmenhandy als verknüpftes Gerät** (wie WhatsApp Web). Diese Bridge hält die Verbindung auf der NAS im Büro. Das Gehirn bleibt der Bot in Let's Meet (`src/lib/whatsapp/`).
 
 ```
 Firmenhandy ─ verknüpftes Gerät ─ Bridge (NAS, Docker) ──HTTPS──> Let's Meet (Cloudflare)
@@ -22,7 +22,7 @@ Firmenhandy ─ verknüpftes Gerät ─ Bridge (NAS, Docker) ──HTTPS──> 
 
 Einen zufälligen Schlüssel mit mindestens 32 Zeichen erzeugen, zum Beispiel im Passwortmanager (nur Buchstaben und Zahlen).
 
-Cloudflare Dashboard, Workers & Pages, Worker **let-s-meet**, Einstellungen, Variablen und Geheimnisse: Secret `WHATSAPP_BRIDGE_SCHLUESSEL` mit diesem Wert anlegen. In `wrangler.jsonc` `WHATSAPP_TRANSPORT` von `cloud` auf `bridge` stellen und deployen (erst nach Schritt 4, sonst bleiben Nachrichten liegen, bis das Handy gekoppelt ist). Auf der Landingpage `WHATSAPP_WEG` auf `'bridge'` stellen, damit die Datenschutzerklärung passt.
+Cloudflare Dashboard, Workers & Pages, Worker **let-s-meet**, Einstellungen, Variablen und Geheimnisse: Secret `WHATSAPP_BRIDGE_SCHLUESSEL` mit diesem Wert anlegen. `WHATSAPP_TRANSPORT` steht seit 2026-12-14 auf `bridge`, auf der Landingpage `WHATSAPP_WEG` auf `'bridge'`. Solange der Bot auf der Landingpage aus ist (`WHATSAPP_BOT_AKTIV`), schreibt er niemanden an.
 
 Danach die Migration `0019_whatsapp_bridge.sql` auf der D1 einspielen (Regel in der CLAUDE.md, Abschnitt Migrationen).
 
